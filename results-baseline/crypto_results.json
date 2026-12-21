@@ -1,0 +1,36 @@
+{
+  "ES256": {
+    "sign": {
+      "median_us": 20.606499958830682,
+      "mean_us": 21.67136849959661
+    },
+    "verify": {
+      "median_us": 63.37350004059772,
+      "mean_us": 64.92236099938964
+    },
+    "signature_bytes": 71
+  },
+  "RS256": {
+    "sign": {
+      "median_us": 271.5309999530291,
+      "mean_us": 282.2107014993094
+    },
+    "verify": {
+      "median_us": 27.724000005946436,
+      "mean_us": 29.60017100190271
+    },
+    "signature_bytes": 256
+  },
+  "EdDSA": {
+    "sign": {
+      "median_us": 26.48849999786762,
+      "mean_us": 27.33262999998942
+    },
+    "verify": {
+      "median_us": 87.19750002228466,
+      "mean_us": 89.22226249984533
+    },
+    "signature_bytes": 64
+  },
+  "iterations": 2000
+}

@@ -1,0 +1,275 @@
+{
+  "realm": "regional",
+  "enabled": true,
+  "displayName": "Regional Org (testbed)",
+  "sslRequired": "none",
+  "browserFlow": "passwordless",
+  "webAuthnPolicyPasswordlessRpEntityName": "Regional Org (testbed)",
+  "webAuthnPolicyPasswordlessRpId": "kc.localhost",
+  "webAuthnPolicyPasswordlessSignatureAlgorithms": [
+    "ES256",
+    "RS256"
+  ],
+  "webAuthnPolicyPasswordlessAttestationConveyancePreference": "none",
+  "webAuthnPolicyPasswordlessAuthenticatorAttachment": "not specified",
+  "webAuthnPolicyPasswordlessRequireResidentKey": "Yes",
+  "webAuthnPolicyPasswordlessUserVerificationRequirement": "required",
+  "webAuthnPolicyPasswordlessCreateTimeout": 0,
+  "webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister": false,
+  "webAuthnPolicyPasswordlessAcceptableAaguids": [],
+  "authenticationFlows": [
+    {
+      "id": "6b1f3c2e-0000-4000-8000-00000000a001",
+      "alias": "passwordless",
+      "description": "Phishing-resistant sign-in: username, then a passkey with user verification",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-form",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "webauthn-authenticator-passwordless",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "amr-passkey"
+        }
+      ]
+    },
+    {
+      "id": "6b1f3c2e-0000-4000-8000-00000000a003",
+      "alias": "hardware",
+      "description": "T1 (AAL3): username, then a device-bound security key whose AAGUID is on the allow-list",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-form",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "flowAlias": "hardware-not-enrolled",
+          "requirement": "CONDITIONAL",
+          "priority": 15,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "webauthn-authenticator",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "amr-hwk"
+        }
+      ]
+    },
+    {
+      "id": "6b1f3c2e-0000-4000-8000-00000000a004",
+      "alias": "hardware-not-enrolled",
+      "description": "Deny users who lack a supervised T1 enrollment, so a bare username cannot trigger self-registration of a key",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "not-t1-enrolled"
+        },
+        {
+          "authenticator": "deny-access-authenticator",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "amr-passkey",
+      "config": {
+        "default.reference.value": "pop",
+        "default.reference.maxAge": "3600"
+      }
+    },
+    {
+      "alias": "amr-hwk",
+      "config": {
+        "default.reference.value": "hwk",
+        "default.reference.maxAge": "3600"
+      }
+    },
+    {
+      "alias": "not-t1-enrolled",
+      "config": {
+        "condUserRole": "t1-key-enrolled",
+        "negate": "true"
+      }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "rp-app",
+      "name": "Tier T2 relying party",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "testbed-only-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:9999/*"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "acr.loa.map": "{\"phr\":\"1\"}",
+        "default.acr.values": "phr"
+      },
+      "authenticationFlowBindingOverrides": {
+        "browser": "6b1f3c2e-0000-4000-8000-00000000a001"
+      },
+      "protocolMappers": [
+        {
+          "name": "amr",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "acr",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-acr-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "admin-app",
+      "name": "Tier T1 relying party (privileged)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "testbed-only-secret-t1",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:9999/*"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "acr.loa.map": "{\"phrh\":\"1\"}",
+        "default.acr.values": "phrh"
+      },
+      "authenticationFlowBindingOverrides": {
+        "browser": "6b1f3c2e-0000-4000-8000-00000000a003"
+      },
+      "protocolMappers": [
+        {
+          "name": "amr",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "acr",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-acr-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "email": "alice@example.org",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Testbed",
+      "enabled": true
+    },
+    {
+      "username": "bob",
+      "email": "bob@example.org",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Testbed",
+      "enabled": true
+    },
+    {
+      "username": "carol",
+      "email": "carol@example.org",
+      "emailVerified": true,
+      "firstName": "Carol",
+      "lastName": "Testbed",
+      "enabled": true
+    },
+    {
+      "username": "mallory-target",
+      "email": "mallory-target@example.org",
+      "emailVerified": true,
+      "firstName": "Mallory-target",
+      "lastName": "Testbed",
+      "enabled": true
+    }
+  ],
+  "smtpServer": {
+    "host": "127.0.0.1",
+    "port": "1025",
+    "from": "servicedesk@example.org",
+    "fromDisplayName": "Service desk (testbed)"
+  },
+  "webAuthnPolicyRpEntityName": "Regional Org (testbed)",
+  "webAuthnPolicyRpId": "kc.localhost",
+  "webAuthnPolicySignatureAlgorithms": [
+    "ES256"
+  ],
+  "webAuthnPolicyAttestationConveyancePreference": "direct",
+  "webAuthnPolicyAuthenticatorAttachment": "cross-platform",
+  "webAuthnPolicyRequireResidentKey": "No",
+  "webAuthnPolicyUserVerificationRequirement": "required",
+  "webAuthnPolicyCreateTimeout": 0,
+  "webAuthnPolicyAvoidSameAuthenticatorRegister": false,
+  "webAuthnPolicyAcceptableAaguids": [
+    "01020304-0506-0708-0102-030405060708"
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "t1-key-enrolled",
+        "description": "Granted by the service desk after a supervised T1 security-key enrollment"
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+playwright==1.49.0
+pyotp==2.12.5
+requests
+pyjwt
+cryptography
