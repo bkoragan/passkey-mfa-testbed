@@ -1,14 +1,39 @@
 {
   "idp": "keycloak",
+  "keycloak_version": "26.4.7",
   "runs": 30,
+  "required_actions": [
+    "CONFIGURE_RECOVERY_AUTHN_CODES",
+    "CONFIGURE_TOTP",
+    "TERMS_AND_CONDITIONS",
+    "UPDATE_EMAIL",
+    "UPDATE_PASSWORD",
+    "UPDATE_PROFILE",
+    "VERIFY_EMAIL",
+    "VERIFY_PROFILE",
+    "delete_account",
+    "delete_credential",
+    "idp_link",
+    "update_user_locale",
+    "webauthn-register",
+    "webauthn-register-once",
+    "webauthn-register-passwordless",
+    "webauthn-register-passwordless-once"
+  ],
   "enrollment": {
     "alice_T2": {
       "ok": true,
-      "ms": 745.9336069999836,
+      "action": "webauthn-register-passwordless-once",
+      "ms": 767.2056839999755,
       "detail": "REGIONAL ORG (TESTBED) Your account has been updated. Your account has been updated.",
       "credentials": [
         "webauthn-passwordless"
       ]
+    },
+    "alice_T2_once": {
+      "ok": true,
+      "action": "webauthn-register-passwordless-once",
+      "detail": "REGIONAL ORG (TESTBED) Your account has been updated. Your account has been updated."
     },
     "bob_T1": {
       "ok": true,
@@ -30,6 +55,7 @@
     "enrollment_link_reuse_without_revocation": {
       "blocked": false,
       "expect_blocked": false,
+      "action": "webauthn-register-passwordless",
       "detail": "REGIONAL ORG (TESTBED) Your account has been updated. Your account has been updated.",
       "credentials_registered": [
         "webauthn-passwordless",
@@ -39,6 +65,7 @@
     "enrollment_link_reuse_after_user_logout": {
       "blocked": false,
       "expect_blocked": false,
+      "action": "webauthn-register-passwordless",
       "detail": "REGIONAL ORG (TESTBED) Your account has been updated. Your account has been updated.",
       "credentials_registered": [
         "webauthn-passwordless",
@@ -47,16 +74,57 @@
     },
     "enrollment_link_expired": {
       "blocked": true,
+      "action": "webauthn-register-passwordless",
       "detail": "REGIONAL ORG (TESTBED) We are sorry... Action expired."
     },
     "aitm_enrollment_victim": {
       "blocked": true,
+      "action": "webauthn-register-passwordless",
       "detail": "SecurityError: The relying party ID is not a registrable domain suffix of, nor equal to the current domain. | REGIONAL ORG (TESTBED) Passkey Error Passkey registration result is invalid. SecurityError: The relying party ID is not a registrable domain suffix of, nor equal to the current domain. Try again",
       "credentials_registered": []
     },
     "aitm_enrollment_link_replay": {
       "blocked": false,
       "expect_blocked": false,
+      "action": "webauthn-register-passwordless",
+      "detail": "REGIONAL ORG (TESTBED) Your account has been updated. Your account has been updated.",
+      "credentials_registered": [
+        "webauthn-passwordless"
+      ]
+    },
+    "enrollment_link_reuse_without_revocation_once": {
+      "blocked": true,
+      "expect_blocked": true,
+      "action": "webauthn-register-passwordless-once",
+      "detail": "REGIONAL ORG (TESTBED) We are sorry... Action expired. Please continue with login now. \u00ab Back to Application",
+      "credentials_registered": [
+        "webauthn-passwordless"
+      ]
+    },
+    "enrollment_link_reuse_after_user_logout_once": {
+      "blocked": true,
+      "expect_blocked": true,
+      "action": "webauthn-register-passwordless-once",
+      "detail": "REGIONAL ORG (TESTBED) We are sorry... Action expired. Please continue with login now. \u00ab Back to Application",
+      "credentials_registered": [
+        "webauthn-passwordless"
+      ]
+    },
+    "enrollment_link_expired_once": {
+      "blocked": true,
+      "action": "webauthn-register-passwordless-once",
+      "detail": "REGIONAL ORG (TESTBED) We are sorry... Action expired."
+    },
+    "aitm_enrollment_victim_once": {
+      "blocked": true,
+      "action": "webauthn-register-passwordless-once",
+      "detail": "SecurityError: The relying party ID is not a registrable domain suffix of, nor equal to the current domain. | REGIONAL ORG (TESTBED) Passkey Error Passkey registration result is invalid. SecurityError: The relying party ID is not a registrable domain suffix of, nor equal to the current domain. Try again",
+      "credentials_registered": []
+    },
+    "aitm_enrollment_link_replay_once": {
+      "blocked": false,
+      "expect_blocked": false,
+      "action": "webauthn-register-passwordless-once",
       "detail": "REGIONAL ORG (TESTBED) Your account has been updated. Your account has been updated.",
       "credentials_registered": [
         "webauthn-passwordless"
@@ -94,12 +162,12 @@
   "browser": "131.0.6778.33",
   "t2_signin_ms": {
     "n": 30,
-    "median": 280.53170300006514,
-    "mean": 284.3958071333418,
-    "stdev": 26.1025208473028,
-    "p95": 329.0632650000589,
-    "min": 242.83797700002197,
-    "max": 352.7815689999443
+    "median": 287.6506894999977,
+    "mean": 290.82093326666535,
+    "stdev": 30.141484434671423,
+    "p95": 345.1554800000167,
+    "min": 240.46605099999852,
+    "max": 359.8689379999769
   },
   "t2_claims": {
     "iss": "http://kc.localhost:8080/realms/regional",
@@ -107,23 +175,23 @@
     "amr": [
       "pop"
     ],
-    "auth_time": 1797829796
+    "auth_time": 1797833659
   },
   "id_token_bytes": 1110,
   "t1_signin_ms": {
-    "n": 10,
-    "median": 266.79042499995376,
-    "mean": 271.31209149996494,
-    "stdev": 20.09279449733895,
-    "p95": 320.915791999937,
-    "min": 252.21874500005015,
-    "max": 320.915791999937
+    "n": 30,
+    "median": 292.38431650000507,
+    "mean": 291.6991182999993,
+    "stdev": 24.499586265054667,
+    "p95": 352.21540099996673,
+    "min": 251.36882999993304,
+    "max": 369.6188339999935
   },
   "t1_claims": {
     "acr": "phrh",
     "amr": [
       "hwk"
     ],
-    "auth_time": 1797829800
+    "auth_time": 1797833669
   }
 }

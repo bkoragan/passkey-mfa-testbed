@@ -8,6 +8,10 @@ Phase 3, enrollment and recovery
     without logging the user out); the link relayed through the AiTM proxy and then
     replayed by the attacker; and whether a bare username can start
     self-registration (pre-enrollment takeover).
+  * Each link test runs twice: with Keycloak's built-in required action
+    (webauthn-register-passwordless), whose links are reusable until they expire,
+    and with the one-time wrapper from keycloak/onetime-enroll
+    (webauthn-register-passwordless-once, isOneTimeAction() = true).
 
 Phase 4, tiered sign-in
   * T2: passwordless passkey sign-in (acr=phr, amr=[pop]), repeated and timed.
@@ -16,8 +20,11 @@ Phase 4, tiered sign-in
   * Tokens are checked with policy.py for both tiers.
   * AiTM: passkey sign-in through a look-alike reverse proxy.
 
-The AAGUID allow-list is checked without validating the attestation chain against
-the FIDO Metadata Service, so in this testbed it is self-asserted (see README).
+T1 attestation is verified against the trust anchors passed with --truststore-paths
+(here the Chromium virtual authenticator's self-signed batch certificate, never a
+production root). `--scenario untrusted` runs against a second Keycloak that has the
+same AAGUID allow-list but no trust anchors: the allow-listed key must be refused.
+BE/BS flags are not checked by Keycloak; the FastAPI RP enforces BE=0 for T1.
 """
 import argparse
 import asyncio
@@ -43,6 +50,8 @@ REALM = "regional"
 REDIRECT = "http://localhost:9999/cb"
 ALLOWED_AAGUID = "01020304-0506-0708-0102-030405060708"   # Chromium virtual authenticator
 OFF_LIST_AAGUID = "00000000-1111-2222-3333-444444444444"
+BUILTIN_T2, ONCE_T2 = "webauthn-register-passwordless", "webauthn-register-passwordless-once"
+BUILTIN_T1, ONCE_T1 = "webauthn-register", "webauthn-register-once"
 AUTH = {
     "internal": {"protocol": "ctap2", "ctap2Version": "ctap2_1", "transport": "internal",
                  "hasResidentKey": True, "hasUserVerification": True, "isUserVerified": True,
@@ -88,6 +97,19 @@ class Admin:
         self.h["Authorization"] = f"Bearer {tok}"
         self.base = f"{direct}/admin/realms/{REALM}"
 
+    def ensure_required_actions(self):
+        """Register the one-time wrapper actions (provider JAR in /opt/keycloak/providers) if needed."""
+        have = {a["alias"] for a in requests.get(f"{self.base}/authentication/required-actions",
+                                                 headers=self.h, timeout=10).json()}
+        for pid, name in ((ONCE_T2, "Register passkey (one-time link)"),
+                          (ONCE_T1, "Register security key (one-time link)")):
+            if pid not in have:
+                requests.post(f"{self.base}/authentication/register-required-action",
+                              json={"providerId": pid, "name": name}, headers=self.h,
+                              timeout=10).raise_for_status()
+        return sorted(a["alias"] for a in requests.get(f"{self.base}/authentication/required-actions",
+                                                       headers=self.h, timeout=10).json())
+
     def uid(self, username):
         return requests.get(f"{self.base}/users", params={"username": username, "exact": "true"},
                             headers=self.h, timeout=10).json()[0]["id"]
@@ -121,7 +143,8 @@ class Admin:
 
     def send_enrollment_link(self, username, action, lifespan_s):
         """Issue a link that permits only `action` and expires after `lifespan_s`, after identity proofing
-        (not modelled). Keycloak lets the link be used repeatedly until it expires."""
+        (not modelled). With a built-in action the link can be used repeatedly until it expires;
+        with a *-once action Keycloak accepts it only once."""
         requests.delete(f"{self.mail}/api/v1/messages", timeout=10)
         r = requests.put(f"{self.base}/users/{self.uid(username)}/execute-actions-email",
                          params={"lifespan": lifespan_s}, json=[action], headers=self.h, timeout=10)
@@ -228,6 +251,75 @@ async def try_username_only(page, kc, client, acr, username):
     return {"blocked": not reg, "detail": "registration page offered" if reg else await body_text(page)}
 
 
+async def link_tests(res, admin, browser, alice, attacker, action, sfx, kc_host, phish_host):
+    """Enrollment-link tests for one required action. sfx '' = built-in, '_once' = one-time wrapper."""
+    once = bool(sfx)
+    sec = res["security"]
+    admin.reset("alice")
+    link = admin.send_enrollment_link("alice", action, 600)
+    ok, detail = await use_enrollment_link(alice, link)
+    res["enrollment"][f"alice_T2{sfx}"] = {"ok": ok, "action": action, "detail": detail}
+    # Attacker who later obtains the used link (mailbox access, forwarded mail, proxy log)
+    ok2, detail2 = await use_enrollment_link(attacker, link)
+    sec[f"enrollment_link_reuse_without_revocation{sfx}"] = {
+        "blocked": not ok2, "expect_blocked": once, "action": action, "detail": detail2,
+        "credentials_registered": [c["type"] for c in admin.credentials("alice")]}
+    admin.reset("alice")
+    link = admin.send_enrollment_link("alice", action, 600)
+    ok, detail = await use_enrollment_link(alice, link)
+    admin.revoke_links("alice")            # try to close the enrollment by logging the user out
+    ok2, detail2 = await use_enrollment_link(attacker, link)
+    sec[f"enrollment_link_reuse_after_user_logout{sfx}"] = {
+        "blocked": not ok2, "expect_blocked": once, "action": action, "detail": detail2,
+        "credentials_registered": [c["type"] for c in admin.credentials("alice")]}
+
+    link = admin.send_enrollment_link("carol", action, 5)
+    await asyncio.sleep(8)
+    ok3, detail3 = await use_enrollment_link(attacker, link)
+    sec[f"enrollment_link_expired{sfx}"] = {"blocked": not ok3, "action": action, "detail": detail3}
+    admin.reset("carol")
+
+    # AiTM relay of the enrollment link: victim opens it through the look-alike proxy
+    admin.reset("mallory-target")
+    link = admin.send_enrollment_link("mallory-target", action, 600)
+    victim_ctx, victim = await browser_page(browser, "internal")
+    ok4, detail4 = await use_enrollment_link(victim, link.replace(kc_host, phish_host))
+    sec[f"aitm_enrollment_victim{sfx}"] = {
+        "blocked": not ok4, "action": action, "detail": detail4,
+        "credentials_registered": [c["type"] for c in admin.credentials("mallory-target")]}
+    # ... then the attacker replays the captured link directly at the genuine IdP
+    ok5, detail5 = await use_enrollment_link(attacker, link)
+    # Measured: Keycloak spends a one-time token only when the required action completes. The victim's
+    # registration through the proxy failed, so the captured link is still unspent and the attacker can
+    # redeem it once. Residual risk, mitigated by short lifespans and the enrollment notification.
+    sec[f"aitm_enrollment_link_replay{sfx}"] = {
+        "blocked": not ok5, "expect_blocked": False, "action": action, "detail": detail5,
+        "credentials_registered": [c["type"] for c in admin.credentials("mallory-target")]}
+    await victim_ctx.close()
+    admin.reset("mallory-target")
+
+
+async def untrusted_scenario(args, admin):
+    """Allow-listed AAGUID, but the realm has no trust anchor for its attestation certificate."""
+    admin.reset("carol")
+    admin.set_t1_aaguids([ALLOWED_AAGUID])
+    out = {"idp": "keycloak", "scenario": "untrusted-attestation", "kc": args.kc}
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True, executable_path=args.chrome or None)
+        ctx, page = await browser_page(browser, "security_key")
+        link = admin.send_enrollment_link("carol", ONCE_T1, 600)
+        ok, detail = await use_enrollment_link(page, link)
+        out["t1_enroll_untrusted_attestation"] = {
+            "blocked": not ok, "aaguid": ALLOWED_AAGUID, "detail": detail,
+            "credentials_registered": [c["type"] for c in admin.credentials("carol")]}
+        await ctx.close()
+        await browser.close()
+    os.makedirs(args.out, exist_ok=True)
+    with open(os.path.join(args.out, "keycloak_untrusted.json"), "w") as f:
+        json.dump(out, f, indent=2)
+    print(json.dumps(out, indent=2))
+
+
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=30)
@@ -239,15 +331,23 @@ async def main():
     ap.add_argument("--chrome", default=os.environ.get("CHROME_PATH"))
     ap.add_argument("--admin-user", default=os.environ.get("KC_ADMIN", "admin"))
     ap.add_argument("--admin-password", default=os.environ.get("KC_ADMIN_PASSWORD", "admin"))
+    ap.add_argument("--scenario", choices=["main", "untrusted"], default="main")
     args = ap.parse_args()
     kc_host = args.kc.split("//", 1)[1]
     phish_host = args.phish.split("//", 1)[1]
     admin = Admin(args.kc_direct, kc_host, args.admin_user, args.admin_password, args.mail)
+    required_actions = admin.ensure_required_actions()
+    if args.scenario == "untrusted":
+        await untrusted_scenario(args, admin)
+        return
     for u in ("alice", "bob", "carol", "mallory-target"):
         admin.reset(u)
     admin.set_t1_aaguids([ALLOWED_AAGUID])
     start_callback_server()
-    res = {"idp": "keycloak", "runs": args.runs, "enrollment": {}, "security": {}}
+    info = requests.get(f"{args.kc_direct}/admin/serverinfo", headers=admin.h, timeout=10).json()
+    res = {"idp": "keycloak", "keycloak_version": info.get("systemInfo", {}).get("version"),
+           "runs": args.runs, "required_actions": required_actions,
+           "enrollment": {}, "security": {}}
 
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True, executable_path=args.chrome or None)
@@ -259,46 +359,16 @@ async def main():
         res["security"]["preenrollment_takeover_T2"] = await try_username_only(attacker, args.kc, "rp-app", "phr", "alice")
         res["security"]["preenrollment_takeover_T1"] = await try_username_only(attacker, args.kc, "admin-app", "phrh", "bob")
 
-        # ---- Phase 3: one-time, expiring enrollment link
-        link = admin.send_enrollment_link("alice", "webauthn-register-passwordless", 600)
+        # ---- Phase 3: expiring enrollment link; built-in action vs one-time wrapper
+        for action, sfx in ((BUILTIN_T2, ""), (ONCE_T2, "_once")):
+            await link_tests(res, admin, browser, alice, attacker, action, sfx, kc_host, phish_host)
+        admin.reset("alice")
+        link = admin.send_enrollment_link("alice", ONCE_T2, 600)
         t0 = time.perf_counter()
         ok, detail = await use_enrollment_link(alice, link)
-        res["enrollment"]["alice_T2"] = {"ok": ok, "ms": (time.perf_counter() - t0) * 1e3, "detail": detail,
+        res["enrollment"]["alice_T2"] = {"ok": ok, "action": ONCE_T2, "ms": (time.perf_counter() - t0) * 1e3,
+                                         "detail": detail,
                                          "credentials": [c["type"] for c in admin.credentials("alice")]}
-        # Keycloak execute-actions tokens can be reused until they expire, so the link is NOT single-use
-        # on its own. Measure that, then measure the service desk's revocation step.
-        ok2, detail2 = await use_enrollment_link(attacker, link)
-        res["security"]["enrollment_link_reuse_without_revocation"] = {
-            "blocked": not ok2, "expect_blocked": False, "detail": detail2,
-            "credentials_registered": [c["type"] for c in admin.credentials("alice")]}
-        admin.reset("alice")
-        link = admin.send_enrollment_link("alice", "webauthn-register-passwordless", 600)
-        ok, detail = await use_enrollment_link(alice, link)
-        admin.revoke_links("alice")            # try to close the enrollment by logging the user out
-        ok2, detail2 = await use_enrollment_link(attacker, link)
-        res["security"]["enrollment_link_reuse_after_user_logout"] = {
-            "blocked": not ok2, "expect_blocked": False, "detail": detail2,
-            "credentials_registered": [c["type"] for c in admin.credentials("alice")]}
-
-        link = admin.send_enrollment_link("carol", "webauthn-register-passwordless", 5)
-        await asyncio.sleep(8)
-        ok3, detail3 = await use_enrollment_link(attacker, link)
-        res["security"]["enrollment_link_expired"] = {"blocked": not ok3, "detail": detail3}
-        admin.reset("carol")
-
-        # AiTM relay of the enrollment link: victim opens it through the look-alike proxy
-        link = admin.send_enrollment_link("mallory-target", "webauthn-register-passwordless", 600)
-        victim_ctx, victim = await browser_page(browser, "internal")
-        ok4, detail4 = await use_enrollment_link(victim, link.replace(kc_host, phish_host))
-        creds_after_victim = [c["type"] for c in admin.credentials("mallory-target")]
-        res["security"]["aitm_enrollment_victim"] = {"blocked": not ok4, "detail": detail4,
-                                                     "credentials_registered": creds_after_victim}
-        # ... then the attacker replays the captured link directly at the genuine IdP
-        ok5, detail5 = await use_enrollment_link(attacker, link)
-        res["security"]["aitm_enrollment_link_replay"] = {
-            "blocked": not ok5, "expect_blocked": False, "detail": detail5,
-            "credentials_registered": [c["type"] for c in admin.credentials("mallory-target")]}
-        await victim_ctx.close()
 
         # ---- T2 passwordless sign-in, repeated
         times = []
@@ -316,14 +386,14 @@ async def main():
 
         # ---- T1: device-bound security key on the AAGUID allow-list
         bob_ctx, bob = await browser_page(browser, "security_key")
-        link = admin.send_enrollment_link("bob", "webauthn-register", 600)
+        link = admin.send_enrollment_link("bob", ONCE_T1, 600)
         ok, detail = await use_enrollment_link(bob, link)
         res["enrollment"]["bob_T1"] = {"ok": ok, "detail": detail,
                                        "credentials": [c["type"] for c in admin.credentials("bob")]}
         if res["enrollment"]["bob_T1"]["ok"]:
             admin.grant_t1("bob")   # service desk confirms the supervised enrollment
         times = []
-        for i in range(min(args.runs, 10) + 2):
+        for i in range(args.runs + 2):
             ms, v, code = await sign_in(bob, args.kc, "admin-app", "phrh", "bob")
             if i >= 2:
                 times.append(ms)
@@ -337,7 +407,7 @@ async def main():
         # T1 enrollment with an authenticator whose AAGUID is not on the allow-list
         admin.set_t1_aaguids([OFF_LIST_AAGUID])
         carol_ctx, carol = await browser_page(browser, "security_key")
-        link = admin.send_enrollment_link("carol", "webauthn-register", 600)
+        link = admin.send_enrollment_link("carol", ONCE_T1, 600)
         ok, detail = await use_enrollment_link(carol, link)
         res["security"]["t1_enroll_off_list_aaguid"] = {
             "blocked": not ok, "detail": detail,

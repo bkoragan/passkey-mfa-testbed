@@ -9,6 +9,7 @@
 #   http://login-rp.localhost:8081  AiTM look-alike proxy in front of the RP
 #   http://login-kc.localhost:8082  AiTM look-alike proxy in front of Keycloak
 #   http://127.0.0.1:8025           Mailpit: catches the one-time enrollment e-mails
+#   http://kc.localhost:8083        second Keycloak WITHOUT attestation trust anchors (negative test)
 #
 # *.localhost origins are secure contexts, so WebAuthn works without TLS.
 # Test fixture only: hard-coded test credentials, no TLS, in-memory state.
@@ -27,19 +28,27 @@ services:
       - "127.0.0.1:8081:8081"
       - "127.0.0.1:8082:8082"
       - "127.0.0.1:8025:8025"
+      - "127.0.0.1:8083:8083"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
       interval: 3s
       retries: 20
 
   keycloak:
-    image: keycloak/keycloak:26.4
+    # Keycloak plus the one-time enrollment required actions (keycloak/onetime-enroll).
+    # Tested with 26.4.7; pin another release with KEYCLOAK_TAG=... and KEYCLOAK_VERSION=...
+    build:
+      context: ./keycloak
+      args:
+        KEYCLOAK_TAG: ${KEYCLOAK_TAG:-26.4}
+        KEYCLOAK_VERSION: ${KEYCLOAK_VERSION:-26.4.7}
+    image: passkey-testbed/keycloak
     network_mode: "service:rp"
     # --truststore-paths: trust anchors for WebAuthn attestation (T1). Here: the self-signed batch
     # certificate of Chromium's virtual authenticator. In production: FIDO MDS / vendor roots.
     command: ["start-dev", "--import-realm", "--http-port=8080",
               "--truststore-paths=/opt/keycloak/conf/attestation-roots"]
-    environment:
+    environment: &kc-env
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_HOSTNAME: http://kc.localhost:8080
@@ -48,6 +57,22 @@ services:
     volumes:
       - ./keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
       - ./keycloak/attestation-roots:/opt/keycloak/conf/attestation-roots:ro
+    depends_on:
+      rp:
+        condition: service_healthy
+
+  keycloak-untrusted:
+    # Same realm, same AAGUID allow-list, but NO attestation trust anchors: an allow-listed
+    # authenticator whose certificate does not chain to a trusted root must be rejected.
+    image: passkey-testbed/keycloak
+    network_mode: "service:rp"
+    profiles: ["untrusted"]
+    command: ["start-dev", "--import-realm", "--http-port=8083", "--http-management-port=9001"]
+    environment:
+      <<: *kc-env
+      KC_HOSTNAME: http://kc.localhost:8083
+    volumes:
+      - ./keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
     depends_on:
       rp:
         condition: service_healthy

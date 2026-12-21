@@ -1,15 +1,15 @@
 # Testbed results
 
-Environment: `{"browser": "131.0.6778.33", "python": "3.12.3", "machine": "x86_64", "system": "Linux", "cpu_count": 4, "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz", "runs": 50, "timestamp_utc": "2026-12-21T05:09:30Z"}`
+Environment: `{"browser": "131.0.6778.33", "python": "3.12.3", "machine": "x86_64", "system": "Linux", "cpu_count": 4, "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz", "runs": 50, "timestamp_utc": "2026-12-21T06:13:37Z"}`
 
 ## Latency and payload (median / p95)
 
 | Authenticator | Ceremony | Total ms | Browser+authenticator ms | Server verify ms | Credential JSON bytes |
 |---|---|---|---|---|---|
-| security_key | registration | 5.2 / 6.3 | 0.8 / 0.9 | 0.18 / 0.24 | 1180 |
-| security_key | authentication | 5.0 / 6.5 | 0.5 / 0.8 | 0.33 / 0.40 | 712 |
-| internal | registration | 4.9 / 6.1 | 0.7 / 0.9 | 0.16 / 0.23 | 1179 |
-| internal | authentication | 4.8 / 5.9 | 0.5 / 0.7 | 0.31 / 0.38 | 706 |
+| security_key | registration | 5.7 / 6.7 | 0.8 / 1.1 | 0.17 / 0.22 | 1180 |
+| security_key | authentication | 5.6 / 6.3 | 0.6 / 0.7 | 0.32 / 0.42 | 712 |
+| internal | registration | 3.9 / 4.7 | 0.6 / 0.7 | 0.11 / 0.17 | 1179 |
+| internal | authentication | 3.8 / 4.4 | 0.4 / 0.5 | 0.22 / 0.28 | 706 |
 
 ## Security verification matrix
 

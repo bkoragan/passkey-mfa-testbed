@@ -1,5 +1,4 @@
+keycloak/onetime-enroll/target/
 __pycache__/
-*.pyc
 results/
-venv/
-.venv/
+.DS_Store

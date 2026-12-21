@@ -1,0 +1,11 @@
+{
+  "idp": "keycloak",
+  "scenario": "untrusted-attestation",
+  "kc": "http://kc.localhost:8083",
+  "t1_enroll_untrusted_attestation": {
+    "blocked": true,
+    "aaguid": "01020304-0506-0708-0102-030405060708",
+    "detail": "REGIONAL ORG (TESTBED) Passkey Error Failed to register your Passkey. invalid cert path Try again",
+    "credentials_registered": []
+  }
+}
