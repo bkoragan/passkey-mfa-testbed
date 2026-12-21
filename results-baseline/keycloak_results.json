@@ -1,0 +1,129 @@
+{
+  "idp": "keycloak",
+  "runs": 30,
+  "enrollment": {
+    "alice_T2": {
+      "ok": true,
+      "ms": 745.9336069999836,
+      "detail": "REGIONAL ORG (TESTBED) Your account has been updated. Your account has been updated.",
+      "credentials": [
+        "webauthn-passwordless"
+      ]
+    },
+    "bob_T1": {
+      "ok": true,
+      "detail": "REGIONAL ORG (TESTBED) Your account has been updated. Your account has been updated.",
+      "credentials": [
+        "webauthn"
+      ]
+    }
+  },
+  "security": {
+    "preenrollment_takeover_T2": {
+      "blocked": true,
+      "detail": "REGIONAL ORG (TESTBED) We are sorry... Cannot login, credential setup required."
+    },
+    "preenrollment_takeover_T1": {
+      "blocked": true,
+      "detail": "REGIONAL ORG (TESTBED) We are sorry... Access denied"
+    },
+    "enrollment_link_reuse_without_revocation": {
+      "blocked": false,
+      "expect_blocked": false,
+      "detail": "REGIONAL ORG (TESTBED) Your account has been updated. Your account has been updated.",
+      "credentials_registered": [
+        "webauthn-passwordless",
+        "webauthn-passwordless"
+      ]
+    },
+    "enrollment_link_reuse_after_user_logout": {
+      "blocked": false,
+      "expect_blocked": false,
+      "detail": "REGIONAL ORG (TESTBED) Your account has been updated. Your account has been updated.",
+      "credentials_registered": [
+        "webauthn-passwordless",
+        "webauthn-passwordless"
+      ]
+    },
+    "enrollment_link_expired": {
+      "blocked": true,
+      "detail": "REGIONAL ORG (TESTBED) We are sorry... Action expired."
+    },
+    "aitm_enrollment_victim": {
+      "blocked": true,
+      "detail": "SecurityError: The relying party ID is not a registrable domain suffix of, nor equal to the current domain. | REGIONAL ORG (TESTBED) Passkey Error Passkey registration result is invalid. SecurityError: The relying party ID is not a registrable domain suffix of, nor equal to the current domain. Try again",
+      "credentials_registered": []
+    },
+    "aitm_enrollment_link_replay": {
+      "blocked": false,
+      "expect_blocked": false,
+      "detail": "REGIONAL ORG (TESTBED) Your account has been updated. Your account has been updated.",
+      "credentials_registered": [
+        "webauthn-passwordless"
+      ]
+    },
+    "t2_token_at_T2": {
+      "blocked": false,
+      "detail": "accepted"
+    },
+    "t2_token_at_T1": {
+      "blocked": true,
+      "detail": [
+        "acr='phr' not in ['phrh']",
+        "amr=['pop'] lacks ['hwk']"
+      ]
+    },
+    "t1_token_at_T1": {
+      "blocked": false,
+      "expect_blocked": false,
+      "detail": "accepted"
+    },
+    "t1_enroll_off_list_aaguid": {
+      "blocked": true,
+      "detail": "REGIONAL ORG (TESTBED) Passkey Error Failed to register your Passkey. not acceptable aaguid = 01020304-0506-0708-0102-030405060708 Try again",
+      "credentials_registered": []
+    },
+    "aitm_signin_keycloak": {
+      "phish_origin": "http://login-kc.localhost:8082",
+      "blocked": true,
+      "detail": "REGIONAL ORG (TESTBED) Passkey Error Username or email Failed to authenticate by the Passkey. Try again",
+      "browser_webauthn_error": "SecurityError: The relying party ID is not a registrable domain suffix of, nor equal to the current domain.",
+      "identity_cookie_captured": false
+    }
+  },
+  "browser": "131.0.6778.33",
+  "t2_signin_ms": {
+    "n": 30,
+    "median": 280.53170300006514,
+    "mean": 284.3958071333418,
+    "stdev": 26.1025208473028,
+    "p95": 329.0632650000589,
+    "min": 242.83797700002197,
+    "max": 352.7815689999443
+  },
+  "t2_claims": {
+    "iss": "http://kc.localhost:8080/realms/regional",
+    "acr": "phr",
+    "amr": [
+      "pop"
+    ],
+    "auth_time": 1797829796
+  },
+  "id_token_bytes": 1110,
+  "t1_signin_ms": {
+    "n": 10,
+    "median": 266.79042499995376,
+    "mean": 271.31209149996494,
+    "stdev": 20.09279449733895,
+    "p95": 320.915791999937,
+    "min": 252.21874500005015,
+    "max": 320.915791999937
+  },
+  "t1_claims": {
+    "acr": "phrh",
+    "amr": [
+      "hwk"
+    ],
+    "auth_time": 1797829800
+  }
+}

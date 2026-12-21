@@ -1,0 +1,96 @@
+# Passkey / phishing-resistant MFA reference testbed.
+#
+# All services share ONE network namespace (the "rp" container's), so that every
+# service is reachable on 127.0.0.1 and Chromium's built-in rule "*.localhost
+# resolves to loopback" gives each component its own origin:
+#
+#   http://rp.localhost:8000        reference WebAuthn relying party (FastAPI)
+#   http://kc.localhost:8080        Keycloak, OIDC IdP and WebAuthn RP
+#   http://login-rp.localhost:8081  AiTM look-alike proxy in front of the RP
+#   http://login-kc.localhost:8082  AiTM look-alike proxy in front of Keycloak
+#   http://127.0.0.1:8025           Mailpit: catches the one-time enrollment e-mails
+#
+# *.localhost origins are secure contexts, so WebAuthn works without TLS.
+# Test fixture only: hard-coded test credentials, no TLS, in-memory state.
+
+services:
+  rp:
+    build: ./rp
+    image: passkey-testbed/rp
+    environment:
+      RP_ID: rp.localhost
+      RP_ORIGIN: http://rp.localhost:8000
+      ATTESTATION: ${ATTESTATION:-none}
+    ports:
+      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:8082:8082"
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 3s
+      retries: 20
+
+  keycloak:
+    image: keycloak/keycloak:26.4
+    network_mode: "service:rp"
+    # --truststore-paths: trust anchors for WebAuthn attestation (T1). Here: the self-signed batch
+    # certificate of Chromium's virtual authenticator. In production: FIDO MDS / vendor roots.
+    command: ["start-dev", "--import-realm", "--http-port=8080",
+              "--truststore-paths=/opt/keycloak/conf/attestation-roots"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://kc.localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+      - ./keycloak/attestation-roots:/opt/keycloak/conf/attestation-roots:ro
+    depends_on:
+      rp:
+        condition: service_healthy
+
+  mailpit:
+    # Captures the service desk's enrollment e-mails (Phase 3) so the harness can read the one-time link.
+    image: axllent/mailpit:v1.21
+    network_mode: "service:rp"
+    depends_on:
+      rp:
+        condition: service_healthy
+
+  aitm-rp:
+    build: ./aitm
+    image: passkey-testbed/aitm
+    network_mode: "service:rp"
+    environment:
+      UPSTREAM: http://127.0.0.1:8000
+      UPSTREAM_HOST: rp.localhost:8000
+      PHISH_HOST: login-rp.localhost:8081
+      PORT: "8081"
+    depends_on:
+      rp:
+        condition: service_healthy
+
+  aitm-kc:
+    image: passkey-testbed/aitm
+    network_mode: "service:rp"
+    environment:
+      UPSTREAM: http://127.0.0.1:8080
+      UPSTREAM_HOST: kc.localhost:8080
+      PHISH_HOST: login-kc.localhost:8082
+      PORT: "8082"
+    depends_on:
+      aitm-rp:
+        condition: service_started
+
+  bench:
+    build: ./bench
+    image: passkey-testbed/bench
+    network_mode: "service:rp"
+    profiles: ["bench"]
+    environment:
+      OUT_DIR: /results
+    volumes:
+      - ./results:/results

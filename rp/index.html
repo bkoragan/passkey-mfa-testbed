@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Regional Org sign-in (testbed)</title>
+<h1>Regional Org sign-in (testbed)</h1>
+<p>Passkey: <input id="u" placeholder="username">
+<button id="reg">Register passkey</button> <button id="login">Sign in with passkey</button></p>
+<p><a href="/legacy/login">Legacy password + code sign-in</a></p>
+<pre id="out"></pre>
+<script>
+// Each function returns timings measured in the page with performance.now():
+//   options_ms  : fetch of server options
+//   ceremony_ms : navigator.credentials.create()/get() (authenticator + browser)
+//   verify_rt_ms: POST of the credential and server verification, round trip
+//   total_ms    : whole ceremony as the user experiences it
+async function post(url, body) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"},
+                              body: typeof body === "string" ? body : JSON.stringify(body)});
+  return [r.status, await r.json()];
+}
+window.registerPasskey = async (username, tier = "T2") => {
+  const t0 = performance.now();
+  const [, optsJSON] = await post("/webauthn/register/options", {username, tier});
+  const t1 = performance.now();
+  const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(optsJSON);
+  let cred;
+  try { cred = await navigator.credentials.create({publicKey}); }
+  catch (e) { return {ok: false, stage: "client", error: e.name + ": " + e.message}; }
+  const t2 = performance.now();
+  const payload = JSON.stringify(cred.toJSON());
+  window.lastRegistration = payload;
+  const [status, res] = await post("/webauthn/register/verify", payload);
+  const t3 = performance.now();
+  return {ok: res.ok, status, server: res, options_ms: t1 - t0, ceremony_ms: t2 - t1,
+          verify_rt_ms: t3 - t2, total_ms: t3 - t0, payload_bytes: payload.length,
+          options_bytes: JSON.stringify(optsJSON).length,
+          attestation_object_b64url_len: cred.toJSON().response.attestationObject.length};
+};
+window.loginPasskey = async (opts = {}) => {
+  const t0 = performance.now();
+  const [, optsJSON] = await post("/webauthn/login/options", {});
+  const t1 = performance.now();
+  const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(optsJSON);
+  let cred;
+  try { cred = await navigator.credentials.get({publicKey}); }
+  catch (e) { return {ok: false, stage: "client", error: e.name + ": " + e.message,
+                      rpId: optsJSON.rpId, origin: location.origin}; }
+  const t2 = performance.now();
+  const payload = JSON.stringify(cred.toJSON());
+  window.lastAssertion = payload;           // kept so the harness can attempt a replay
+  const [status, res] = await post("/webauthn/login/verify", payload);
+  const t3 = performance.now();
+  return {ok: res.ok, status, server: res, options_ms: t1 - t0, ceremony_ms: t2 - t1,
+          verify_rt_ms: t3 - t2, total_ms: t3 - t0, payload_bytes: payload.length,
+          options_bytes: JSON.stringify(optsJSON).length};
+};
+window.replayLastAssertion = async () => {
+  // Fresh options (new challenge), then submit the OLD signed assertion.
+  await post("/webauthn/login/options", {});
+  const [status, res] = await post("/webauthn/login/verify", window.lastAssertion);
+  return {status, server: res};
+};
+window.replayWithoutChallenge = async () => {
+  // Submit the old assertion with no pending challenge at all.
+  document.cookie = "wa_flow=; Max-Age=0; path=/";
+  const [status, res] = await post("/webauthn/login/verify", window.lastAssertion);
+  return {status, server: res};
+};
+async function freshAssertion() {
+  // A valid assertion for the CURRENT pending challenge that has not been submitted yet.
+  const [, o] = await post("/webauthn/login/options", {});
+  const cred = await navigator.credentials.get({publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(o)});
+  return cred.toJSON();
+}
+const b64d = s => atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+const b64e = s => btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+window.tamperClientData = async (mode, value) => {
+  // Simulates an attacker who edits the signed clientDataJSON of a fresh, valid
+  // assertion: "origin" swaps the origin, "integrity" changes another field so
+  // only the signature check can catch it.
+  const a = await freshAssertion();
+  const cd = JSON.parse(b64d(a.response.clientDataJSON));
+  if (mode === "origin") cd.origin = value; else cd.crossOrigin = true;
+  a.response.clientDataJSON = b64e(JSON.stringify(cd));
+  const [status, res] = await post("/webauthn/login/verify", JSON.stringify(a));
+  return {status, server: res};
+};
+const $ = id => document.getElementById(id);
+$("reg").onclick = async () => $("out").textContent = JSON.stringify(await registerPasskey($("u").value), null, 2);
+$("login").onclick = async () => $("out").textContent = JSON.stringify(await loginPasskey(), null, 2);
+</script>

@@ -1,0 +1,414 @@
+{
+  "environment": {
+    "browser": "131.0.6778.33",
+    "python": "3.12.3",
+    "machine": "x86_64",
+    "system": "Linux",
+    "cpu_count": 4,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "runs": 50,
+    "timestamp_utc": "2026-12-21T05:09:30Z"
+  },
+  "latency": {
+    "security_key": {
+      "credential_id_bytes": {
+        "n": 50,
+        "median": 32.0,
+        "mean": 32.0,
+        "p95": 32,
+        "min": 32,
+        "max": 32,
+        "stdev": 0.0
+      },
+      "aaguid": "00000000-0000-0000-0000-000000000000",
+      "registration": {
+        "total_ms": {
+          "n": 50,
+          "median": 5.2000000000116415,
+          "mean": 5.378000000002794,
+          "p95": 6.300000000046566,
+          "min": 4.400000000023283,
+          "max": 9.400000000023283,
+          "stdev": 0.7707113067648418
+        },
+        "options_ms": {
+          "n": 50,
+          "median": 2.2000000000116415,
+          "mean": 2.2120000000018627,
+          "p95": 2.599999999976717,
+          "min": 1.7999999999301508,
+          "max": 2.800000000046566,
+          "stdev": 0.2309165411605282
+        },
+        "ceremony_ms": {
+          "n": 50,
+          "median": 0.75,
+          "mean": 0.76,
+          "p95": 0.9000000000232831,
+          "min": 0.5999999999767169,
+          "max": 1,
+          "stdev": 0.10497813183718584
+        },
+        "verify_rt_ms": {
+          "n": 50,
+          "median": 2.2999999999883585,
+          "mean": 2.4060000000009314,
+          "p95": 3.1000000000931323,
+          "min": 1.900000000023283,
+          "max": 6.200000000069849,
+          "stdev": 0.6228342066681358
+        },
+        "server_verify_ms": {
+          "n": 50,
+          "median": 0.1803355000333795,
+          "mean": 0.18626940000558534,
+          "p95": 0.24063499995463644,
+          "min": 0.13184900001306232,
+          "max": 0.3650329999800306,
+          "stdev": 0.03995258654869097
+        },
+        "payload_bytes": {
+          "n": 50,
+          "median": 1180.0,
+          "mean": 1215.04,
+          "p95": 1326,
+          "min": 1180,
+          "max": 1326,
+          "stdev": 62.9871901456874
+        },
+        "options_bytes": {
+          "n": 50,
+          "median": 582.0,
+          "mean": 581.68,
+          "p95": 582,
+          "min": 580,
+          "max": 582,
+          "stdev": 0.7406560798180412
+        },
+        "attestation_object_b64url_len": {
+          "n": 50,
+          "median": 259.0,
+          "mean": 259.0,
+          "p95": 259,
+          "min": 259,
+          "max": 259,
+          "stdev": 0.0
+        },
+        "attestation_fmt": "none",
+        "public_key_bytes": 77
+      },
+      "authentication": {
+        "total_ms": {
+          "n": 50,
+          "median": 5.0499999999883585,
+          "mean": 5.249999999995343,
+          "p95": 6.5,
+          "min": 4.200000000069849,
+          "max": 8.400000000023283,
+          "stdev": 0.7109206448419895
+        },
+        "options_ms": {
+          "n": 50,
+          "median": 2.099999999976717,
+          "mean": 2.106000000000931,
+          "p95": 2.5,
+          "min": 1.7000000000698492,
+          "max": 2.799999999930151,
+          "stdev": 0.21324509228549046
+        },
+        "ceremony_ms": {
+          "n": 50,
+          "median": 0.5,
+          "mean": 0.5619999999948777,
+          "p95": 0.8000000000465661,
+          "min": 0.39999999990686774,
+          "max": 1.2999999999301508,
+          "stdev": 0.1469277206650874
+        },
+        "verify_rt_ms": {
+          "n": 50,
+          "median": 2.5,
+          "mean": 2.5819999999995344,
+          "p95": 3.200000000069849,
+          "min": 1.900000000023283,
+          "max": 5.599999999976717,
+          "stdev": 0.5270983333870463
+        },
+        "server_verify_ms": {
+          "n": 50,
+          "median": 0.3335705000040434,
+          "mean": 0.3551893000098971,
+          "p95": 0.40320699997664633,
+          "min": 0.2543860000514542,
+          "max": 1.195934999941528,
+          "stdev": 0.12721480633504134
+        },
+        "payload_bytes": {
+          "n": 50,
+          "median": 712.0,
+          "mean": 735.46,
+          "p95": 859,
+          "min": 711,
+          "max": 859,
+          "stdev": 54.192856672127135
+        },
+        "options_bytes": {
+          "n": 50,
+          "median": 192.0,
+          "mean": 192.0,
+          "p95": 192,
+          "min": 192,
+          "max": 192,
+          "stdev": 0.0
+        }
+      },
+      "failures": [],
+      "failure_count": 0
+    },
+    "internal": {
+      "credential_id_bytes": {
+        "n": 50,
+        "median": 32.0,
+        "mean": 32.0,
+        "p95": 32,
+        "min": 32,
+        "max": 32,
+        "stdev": 0.0
+      },
+      "aaguid": "01020304-0506-0708-0102-030405060708",
+      "registration": {
+        "total_ms": {
+          "n": 50,
+          "median": 4.900000000023283,
+          "mean": 5.074000000008382,
+          "p95": 6.099999999976717,
+          "min": 4.199999999953434,
+          "max": 6.200000000069849,
+          "stdev": 0.539391191206609
+        },
+        "options_ms": {
+          "n": 50,
+          "median": 2.1000000000349246,
+          "mean": 2.13,
+          "p95": 2.599999999976717,
+          "min": 1.6999999999534339,
+          "max": 2.700000000069849,
+          "stdev": 0.25970941375831513
+        },
+        "ceremony_ms": {
+          "n": 50,
+          "median": 0.7000000000698492,
+          "mean": 0.7240000000083819,
+          "p95": 0.9000000000232831,
+          "min": 0.5,
+          "max": 1.7000000000698492,
+          "stdev": 0.1744495716948604
+        },
+        "verify_rt_ms": {
+          "n": 50,
+          "median": 2.150000000023283,
+          "mean": 2.22,
+          "p95": 2.900000000023283,
+          "min": 1.7999999999301508,
+          "max": 3.099999999976717,
+          "stdev": 0.31233158727326704
+        },
+        "server_verify_ms": {
+          "n": 50,
+          "median": 0.15841250007042618,
+          "mean": 0.17335487999616817,
+          "p95": 0.23081999995611113,
+          "min": 0.11187600000539533,
+          "max": 0.5130529999632927,
+          "stdev": 0.0638230925034148
+        },
+        "payload_bytes": {
+          "n": 50,
+          "median": 1179.0,
+          "mean": 1219.88,
+          "p95": 1325,
+          "min": 1179,
+          "max": 1325,
+          "stdev": 66.21937567121661
+        },
+        "options_bytes": {
+          "n": 50,
+          "median": 574.0,
+          "mean": 573.68,
+          "p95": 574,
+          "min": 572,
+          "max": 574,
+          "stdev": 0.7406560798180412
+        },
+        "attestation_object_b64url_len": {
+          "n": 50,
+          "median": 259.0,
+          "mean": 259.0,
+          "p95": 259,
+          "min": 259,
+          "max": 259,
+          "stdev": 0.0
+        },
+        "attestation_fmt": "none",
+        "public_key_bytes": 77
+      },
+      "authentication": {
+        "total_ms": {
+          "n": 50,
+          "median": 4.750000000058208,
+          "mean": 4.946000000007916,
+          "p95": 5.900000000023283,
+          "min": 4,
+          "max": 6.5,
+          "stdev": 0.5421837929291806
+        },
+        "options_ms": {
+          "n": 50,
+          "median": 1.9500000000116415,
+          "mean": 2.0220000000018628,
+          "p95": 2.599999999976717,
+          "min": 1.5,
+          "max": 3.300000000046566,
+          "stdev": 0.31512226329012294
+        },
+        "ceremony_ms": {
+          "n": 50,
+          "median": 0.5,
+          "mean": 0.5319999999995343,
+          "p95": 0.7000000000698492,
+          "min": 0.39999999990686774,
+          "max": 0.9000000000232831,
+          "stdev": 0.10190031143131162
+        },
+        "verify_rt_ms": {
+          "n": 50,
+          "median": 2.349999999976717,
+          "mean": 2.392000000006519,
+          "p95": 2.800000000046566,
+          "min": 2,
+          "max": 2.900000000023283,
+          "stdev": 0.2554228187219793
+        },
+        "server_verify_ms": {
+          "n": 50,
+          "median": 0.31361749995539867,
+          "mean": 0.3116871399993215,
+          "p95": 0.3838469999664085,
+          "min": 0.23774399994636042,
+          "max": 0.39697600004728884,
+          "stdev": 0.04295473387231318
+        },
+        "payload_bytes": {
+          "n": 50,
+          "median": 706.0,
+          "mean": 738.26,
+          "p95": 853,
+          "min": 705,
+          "max": 853,
+          "stdev": 61.11975865429431
+        },
+        "options_bytes": {
+          "n": 50,
+          "median": 192.0,
+          "mean": 192.0,
+          "p95": 192,
+          "min": 192,
+          "max": 192,
+          "stdev": 0.0
+        }
+      },
+      "failures": [],
+      "failure_count": 0
+    }
+  },
+  "security": {
+    "legitimate_passkey_login": {
+      "blocked": false,
+      "expect_blocked": false,
+      "detail": "genuine origin, user verified"
+    },
+    "replay_with_new_challenge": {
+      "blocked": true,
+      "detail": "InvalidAuthenticationResponse: Client data challenge was not expected challenge"
+    },
+    "replay_without_challenge": {
+      "blocked": true,
+      "detail": "no pending challenge (replay or expired)"
+    },
+    "tampered_origin": {
+      "blocked": true,
+      "detail": "InvalidAuthenticationResponse: Unexpected client data origin \"http://login-rp.localhost:8081\", expected \"http://rp.localhost:8000\""
+    },
+    "tampered_clientdata_signature": {
+      "blocked": true,
+      "detail": "InvalidAuthenticationResponse: Could not verify authentication signature"
+    },
+    "no_user_verification": {
+      "blocked": true,
+      "detail": "NotAllowedError: The operation either timed out or was not allowed. See: https://www.w3.org/TR/webauthn-2/#sctn-privacy-considerations-client."
+    },
+    "aitm_passkey_relay": {
+      "blocked": true,
+      "session_captured": false,
+      "hijacked": false,
+      "detail": "SecurityError: The relying party ID is not a registrable domain suffix of, nor equal to the current domain.",
+      "rpId_seen_by_browser": "rp.localhost",
+      "origin": "http://login-rp.localhost:8081",
+      "time_to_failure_ms": 13.342545000000428
+    },
+    "aitm_passkey_rpid_rewritten": {
+      "blocked": true,
+      "session_captured": false,
+      "hijacked": false,
+      "detail": "NotAllowedError: The operation either timed out or was not allowed. See: https://www.w3.org/TR/webauthn-2/#sctn-privacy-considerations-client.",
+      "rpId_seen_by_browser": "login-rp.localhost",
+      "origin": "http://login-rp.localhost:8081",
+      "time_to_failure_ms": 7.445297999993272
+    },
+    "aitm_password_totp_relay": {
+      "blocked": false,
+      "expect_blocked": false,
+      "session_captured": true,
+      "hijacked": true,
+      "credentials_captured": true,
+      "detail": "baseline: proxy captured password, TOTP and session cookie; cookie reused at genuine RP"
+    },
+    "mfa_fatigue": {
+      "blocked": true,
+      "not_tested": true,
+      "detail": "by design, not tested: no push channel exists; every assertion requires a local user gesture bound to the requesting origin"
+    },
+    "t1_enroll_device_bound_key": {
+      "blocked": false,
+      "expect_blocked": false,
+      "backup_eligible": false,
+      "backup_state": false,
+      "aaguid": "01020304-0506-0708-0102-030405060708",
+      "detail": "enrolled at T1; BE=False; sign-in ok=True, session amr=['hwk', 'user']",
+      "session_amr": [
+        "hwk",
+        "user"
+      ]
+    },
+    "t1_enroll_backup_eligible": {
+      "blocked": true,
+      "expect_blocked": true,
+      "backup_eligible": true,
+      "backup_state": true,
+      "aaguid": "01020304-0506-0708-0102-030405060708",
+      "detail": "T1 refused: authenticator is backup-eligible (BE=1), i.e. syncable"
+    },
+    "t2_enroll_backup_eligible": {
+      "blocked": false,
+      "expect_blocked": false,
+      "backup_eligible": true,
+      "backup_state": true,
+      "aaguid": "01020304-0506-0708-0102-030405060708",
+      "detail": "enrolled at T2; BE=True; sign-in ok=True, session amr=['pop', 'user']",
+      "session_amr": [
+        "pop",
+        "user"
+      ]
+    }
+  }
+}
